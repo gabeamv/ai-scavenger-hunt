@@ -35,13 +35,13 @@ stateDiagram-v2
 
 A match requires 0.5 seconds of continuous detection before time expires. The five levels allow 60, 50, 40, 30 and 20 seconds respectively.
 
-| State | Live preview | Inference | Level timer | Target visible |
-| --- | --- | --- | --- | --- |
-| MENU | Off | Off | Off | No |
-| PLAYING | On | On | Running | Yes |
-| LEVEL_COMPLETE | On | Off | Off | No |
-| VICTORY | Off | Off | Off | No |
-| DEFEAT | Off | Off | Off | No |
+| State          | Live preview | Inference | Level timer | Target visible |
+| -------------- | ------------ | --------- | ----------- | -------------- |
+| MENU           | Off          | Off       | Off         | No             |
+| PLAYING        | On           | On        | Running     | Yes            |
+| LEVEL_COMPLETE | On           | Off       | Off         | No             |
+| VICTORY        | Off          | Off       | Off         | No             |
+| DEFEAT         | Off          | Off       | Off         | No             |
 
 During LEVEL_COMPLETE, only the three-second transition countdown runs. The next target stays hidden until it ends.
 
