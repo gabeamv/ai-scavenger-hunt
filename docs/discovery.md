@@ -38,10 +38,19 @@ Consider a browser version after the desktop game. Keep game rules independent o
 - Phase 1: Discovery
 - Phase 2: Architecture
 - Phase 3: Project Setup
-- Phase 4: Frontend
-- Phase 5: Backend
+- Phase 4: Frontend — complete. See the [manual navigation check](../README.md#run-the-frontend).
+- Phase 5: Backend — in progress
 - Phase 6: AI Integration
 - Phase 7: Persistence
 - Phase 8: Testing
 - Phase 9: Deployment
 - Phase 10: Polish
+
+## End-of-phase documentation
+
+At the end of every phase, complete these updates before handing off to the next phase.
+
+1. Check the implementation and verification results. Update the README with current capabilities, setup, run and test instructions, and known limitations.
+2. Update the architecture notes with implemented behavior, decisions, temporary workarounds and remaining integration work.
+3. Update this roadmap and record any changes to requirements or assumptions. Keep planned features distinct from completed work.
+4. Verify changed links and commands. Carry this checklist and unresolved items into the next phase's handoff.

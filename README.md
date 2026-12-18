@@ -1,6 +1,6 @@
 # AI Scavenger Hunt
 
-A desktop game where players race the clock to show household objects to a webcam. The Python package and smoke test are ready. The game has no playable interface yet.
+A desktop game where players race the clock to show household objects to a webcam. The Phase 4 Tkinter frontend is ready to preview. Phase 5 focuses on local game logic. The countdown, webcam feed and automatic object detection are still pending.
 
 ## Development setup
 
@@ -36,10 +36,25 @@ The editable install makes changes under `src/scavenger_hunt/` available on the 
 
 In a new terminal, repeat the activation command. Repeat the install command when dependencies change.
 
+## Run the frontend
+
+From the repository root with the environment active, run
+
+```sh
+python -m scavenger_hunt.app
+```
+
+1. Click **Play**. The gameplay screen shows level 1, a sample target, a static timer and a black canvas reserved for the webcam.
+2. Click **Skip (1)**. The terminal prints `Skip requested`. Target replacement and the one-skip limit are pending.
+3. With the window focused, press lowercase `w` to simulate victory.
+4. Click **Try Again**, then press lowercase `l` to simulate defeat. Click **Try Again** to return to gameplay.
+
+These temporary shortcuts work on every screen. The sequence above checks navigation manually. The pytest smoke test only checks package import.
+
 ## Project structure
 
 - [src/scavenger_hunt/](src/scavenger_hunt/) contains the application package.
 - [tests/](tests/) contains automated tests.
 - [pyproject.toml](pyproject.toml) defines packaging, dependencies and pytest settings.
 - [Discovery](docs/discovery.md) covers game rules and the roadmap.
-- [Architecture](docs/architecture.md) covers the planned modules, threading and detection pipeline.
+- [Architecture](docs/architecture.md) covers the implemented frontend and the planned game logic, threading and detection pipeline.

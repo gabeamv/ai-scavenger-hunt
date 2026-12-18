@@ -1,8 +1,24 @@
-# Phase 2 — Architecture
+# AI Scavenger Hunt architecture
 
 The [MVP and game rules](discovery.md) guide this design. The desktop game runs locally on Windows, macOS and Linux. We chose Tkinter with ttk, a single-frame buffer and three threads in one Python process.
 
-## Components
+## Phase 4 frontend
+
+[`app.py`](../src/scavenger_hunt/app.py) creates one Tkinter root window, constructs the controller, displays the menu and starts the event loop. The initial and minimum window size is 960 × 720.
+
+[`GameController`](../src/scavenger_hunt/game_controller.py) creates three reusable sibling frames in [`ui/`](../src/scavenger_hunt/ui/). Its `show_screen()` method hides the current frame with `pack_forget()`, records the next frame and packs it to fill the window. On first display there is no previous frame to hide.
+
+| Action | Controller behavior in Phase 4 |
+|---|---|
+| Play or Try Again | Both buttons receive `start_game` as a callback. It displays the existing gameplay frame. |
+| Skip | The button calls `skip_target`, which prints a request to the terminal. |
+| Lowercase `w` or `l` | Temporary window bindings call `end_game(won)` from any screen. It updates both results labels before showing the frame. |
+
+The gameplay header exposes `update_level`, `update_target` and `update_timer`. The canvas reserves space for the camera preview. `show_level_complete()` displays “Object Found!” and disables Skip while preserving the displayed skip count. `update_skip(available)` sets the count and button state from the supplied value. Repeating an update leaves the same visible state.
+
+Phase 5 will connect these methods to local game logic, reset the reused gameplay screen on each new run and retire the test shortcuts. The controller will schedule updates with Tkinter's `after()`. Game logic will calculate time remaining from monotonic deadlines. The camera and inference workers below are planned.
+
+## Target architecture
 
 ```mermaid
 flowchart TD
