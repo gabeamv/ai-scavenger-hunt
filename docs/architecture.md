@@ -1,22 +1,29 @@
 # AI Scavenger Hunt architecture
 
-The [MVP and game rules](discovery.md) guide this design. The desktop game runs locally on Windows, macOS and Linux. We chose Tkinter with ttk, a single-frame buffer and three threads in one Python process.
+The [game rules](discovery.md) guide this local desktop game. Phase 5 runs on the Tkinter main thread. The camera, inference workers and live preview described below are planned for Phase 6.
 
-## Phase 4 frontend
+## Implemented frontend and backend
 
-[`app.py`](../src/scavenger_hunt/app.py) creates one Tkinter root window, constructs the controller, displays the menu and starts the event loop. The initial and minimum window size is 960 × 720.
+[`app.py`](../src/scavenger_hunt/app.py) creates a 960 × 720 Tk window and injects one [Game](../src/scavenger_hunt/game/game.py) into [GameController](../src/scavenger_hunt/game_controller.py). The controller switches between reusable [menu, gameplay and results frames](../src/scavenger_hunt/ui/) using `pack_forget()` and `pack()`.
 
-[`GameController`](../src/scavenger_hunt/game_controller.py) creates three reusable sibling frames in [`ui/`](../src/scavenger_hunt/ui/). Its `show_screen()` method hides the current frame with `pack_forget()`, records the next frame and packs it to fill the window. On first display there is no previous frame to hide.
+Play and Try Again reset the session, sample six distinct targets from 20 and pop the first target. Each level change or successful skip consumes one more. A skip preserves the deadline and stays spent until retry.
 
-| Action | Controller behavior in Phase 4 |
-|---|---|
-| Play or Try Again | Both buttons receive `start_game` as a callback. It displays the existing gameplay frame. |
-| Skip | The button calls `skip_target`, which prints a request to the terminal. |
-| Lowercase `w` or `l` | Temporary window bindings call `end_game(won)` from any screen. It updates both results labels before showing the frame. |
+### Controller loop
 
-The gameplay header exposes `update_level`, `update_target` and `update_timer`. The canvas reserves space for the camera preview. `show_level_complete()` displays “Object Found!” and disables Skip while preserving the displayed skip count. `update_skip(available)` sets the count and button state from the supplied value. Repeating an update leaves the same visible state.
+1. Start the first tick immediately. Each tick reads `time.monotonic()` once and calls `Game.update(now)` so timeout takes precedence.
+2. During play, sample the temporary D-key flag. A held key reports the target with confidence 0.95. A released key reports a miss. The old win and loss shortcuts are disabled.
+3. Read the resulting state again. Refresh gameplay or display **Object Found!** and disable Skip. Round remaining seconds upward for display only.
+4. Schedule one more tick with `after(50, ...)` during play or transition. Win and loss display results and stop scheduling.
 
-Phase 5 will connect these methods to local game logic, reset the reused gameplay screen on each new run and retire the test shortcuts. The controller will schedule updates with Tkinter's `after()`. Game logic will calculate time remaining from monotonic deadlines. The camera and inference workers below are planned.
+### Timing and target identity
+
+Only one of `level_deadline` and `transition_deadline` can be active. The next level gets its full duration starting on the tick that advances it. Confirmation on level five ends play immediately.
+
+`target_generation` starts at zero and increments on each target assignment, including retry. The game ignores mismatched generations before touching the detection streak. A successful skip, restart, timeout or confirmation clears the streak.
+
+### Verification
+
+The 71 automated cases include [controller integration tests](../tests/test_game_controller.py) with mocked widgets. A separate Windows smoke check exercised real Tk widgets, generated key events and a simulated clock through a skip, five levels, victory, retry and timeout. Use the [playthrough check](../README.md#playthrough-check) for physical keyboard behavior and visual review.
 
 ## Target architecture
 
@@ -43,21 +50,23 @@ stateDiagram-v2
     PLAYING --> PLAYING : Use the one skip to replace the target
     PLAYING --> LEVEL_COMPLETE : Match on levels 1 to 4
     LEVEL_COMPLETE --> PLAYING : After 3 seconds reveal next target and start timer
-    PLAYING --> VICTORY : Match on level 5
-    PLAYING --> DEFEAT : Time expires
-    VICTORY --> PLAYING : Try Again at level 1
-    DEFEAT --> PLAYING : Try Again at level 1
+    PLAYING --> WIN : Match on level 5
+    PLAYING --> LOSS : Time expires
+    WIN --> PLAYING : Try Again at level 1
+    LOSS --> PLAYING : Try Again at level 1
 ```
 
 A match requires 0.5 seconds of continuous detection before time expires. The five levels allow 60, 50, 40, 30 and 20 seconds respectively.
+
+The preview and inference columns describe Phase 6 behavior.
 
 | State          | Live preview | Inference | Level timer | Target visible |
 | -------------- | ------------ | --------- | ----------- | -------------- |
 | MENU           | Off          | Off       | Off         | No             |
 | PLAYING        | On           | On        | Running     | Yes            |
 | LEVEL_COMPLETE | On           | Off       | Off         | No             |
-| VICTORY        | Off          | Off       | Off         | No             |
-| DEFEAT         | Off          | Off       | Off         | No             |
+| WIN        | Off          | Off       | Off         | No             |
+| LOSS         | Off          | Off       | Off         | No             |
 
 During LEVEL_COMPLETE, only the three-second transition countdown runs. The next target stays hidden until it ends.
 
@@ -230,6 +239,8 @@ ai-scavenger-hunt/
 
 Each `__init__.py` marks a regular package and can start empty. Both detector implementations share the interface in `ai/detector.py` so benchmarks can swap models without changing game logic.
 
-## Open design questions
+## Phase 6 integration
 
-- How should the controller handle results that arrive after a skip or level change?
+Replace the D-key simulation with one observation per analyzed frame. Select the requested label among detections and report a miss if absent. A tick without a new result must preserve the streak. Keep Tk and game mutations on the main thread.
+
+Capture the target generation before inference and return it with the result. Discard mismatches before updating the overlay or game. Also ensure frames captured before the current target assignment cannot be relabeled with the new generation. Decide how to enforce frame freshness and deadline handling under inference latency, then test delayed results across skips, transitions and retries.

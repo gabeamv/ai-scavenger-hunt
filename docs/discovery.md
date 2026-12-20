@@ -19,7 +19,7 @@ Build a clean, minimal desktop game for Windows, macOS, and Linux. The project s
 - After levels 1 through 4, show success and a three-second countdown before starting the next level.
 - Omit scores, recorded times, statistics and profiles. Phase 7 can simply confirm whether anything needs saving.
 
-Working assumption for playtesting — skipping keeps the remaining time on the current level.
+Phase 5 preserves the remaining level time on a skip. Revisit this choice during playtesting. The prototype simulates detection with D. The current 20-item pool includes handbag. Evaluate the proposed replacement with fork and verify spoon recognition during Phase 6.
 
 ## Learning and technology
 
@@ -38,9 +38,9 @@ Consider a browser version after the desktop game. Keep game rules independent o
 - Phase 1: Discovery
 - Phase 2: Architecture
 - Phase 3: Project Setup
-- Phase 4: Frontend — complete. See the [manual navigation check](../README.md#run-the-frontend).
-- Phase 5: Backend — in progress
-- Phase 6: AI Integration
+- Phase 4: Frontend — complete. See the [playthrough check](../README.md#playthrough-check).
+- Phase 5: Backend — complete with simulated detections
+- Phase 6: AI Integration — next
 - Phase 7: Persistence
 - Phase 8: Testing
 - Phase 9: Deployment
