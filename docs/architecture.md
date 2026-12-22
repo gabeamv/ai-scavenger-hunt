@@ -104,11 +104,29 @@ Confirm only on a qualifying observation at least 500 ms after the first in the 
 
 ## Phase 6 — CPU benchmark
 
-Compare TorchVision's Faster R-CNN MobileNet V3 320 FPN and SSDLite320 MobileNet V3 Large before selecting a model. Prioritize reliable recognition among models that keep the game responsive.
+### Why we chose SSDLite first
+
+We chose SSDLite320 MobileNet V3 Large for the first prototype because its low computational cost may let the CPU check for objects more frequently while keeping the live preview and controls responsive. The final choice depends on a local comparison with Faster R-CNN MobileNet V3 320 FPN.
+
+TorchVision reports the following figures for its pretrained detectors. Higher box mAP indicates better detection across the COCO validation set. GFLOPS estimates computational work per image. Neither measure predicts how quickly our game will confirm a particular household item.
+
+| Detector | GFLOPS | COCO box mAP | Role in the decision |
+| --- | ---: | ---: | --- |
+| [SSDLite320 MobileNet V3 Large](https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.detection.ssdlite320_mobilenet_v3_large.html) | 0.58 | 21.3 | First choice for frequent CPU predictions. |
+| [Faster R-CNN MobileNet V3 320 FPN](https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.detection.fasterrcnn_mobilenet_v3_large_320_fpn.html) | 0.72 | 22.8 | Benchmark challenger. Its modest accuracy advantage may help maintain a detection streak. |
+| [Faster R-CNN ResNet-50 FPN V2](https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.detection.fasterrcnn_resnet50_fpn_v2.html) | 280.37 | 46.7 | Higher accuracy, but the much larger compute requirement makes it a poor fit for the initial CPU shortlist. |
+
+**Detection timing.** Longer inference leaves more time between observations. A player may have to hold an object longer before the next result confirms the 500 ms streak. A slower detector can still confirm sooner if it misses fewer observations. Every analyzed miss resets the streak, while a skipped frame leaves it intact.
+
+**Smooth gameplay.** The preview can display 20–30 frames per second even when the detector analyzes fewer frames. The workers still share the CPU. Heavy inference can delay rendering and input handling, and a smooth preview can still show a box that trails a moving object.
+
+### How we will decide
+
+Prioritize reliable recognition among models that keep the game responsive.
 
 1. Use the same short webcam clips for both models on the i5-13500. Include target-present and target-absent scenes, varied lighting and several household items. Label when each item is visible.
 2. Warm up each model, use its prescribed preprocessing and keep CPU settings consistent. Measure median and 95th percentile inference latency, throughput and CPU usage.
-3. Replay at real-time speed with the latest-frame buffer, 70% threshold and strict 500 ms rule. Compare successful confirmations, time to confirm and false level completions on target-absent clips. Check preview responsiveness.
+3. Replay at real-time speed with the latest-frame buffer, 70% threshold and strict 500 ms rule. Compare successful confirmations, time to confirm and false level completions on target-absent clips. Measure preview FPS separately from inference throughput and check for visible stutter, delayed boxes and sluggish controls.
 4. Review redistribution terms for the pretrained weights before public release.
 
 ## Frame dropping
