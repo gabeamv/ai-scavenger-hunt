@@ -43,7 +43,7 @@ def main():
                     prediction["labels"] = prediction["labels"][keep]
                     prediction["boxes"] = prediction["boxes"][keep]
                     BOX_COLOR = (0, 255, 0) # color of prediction box
-                    FONT_COLOR = (255, 255, 255)
+                    FONT_COLOR = (0, 0, 255)
                     frame = cv2.cvtColor(frame, cv2.COLOR_RGB2BGR) # convert the frame back into BGR format
                     # Draw the frame with the label, box, and confidence score
                     for label, box, confidence in zip(prediction["labels"], prediction["boxes"], prediction["scores"]):
@@ -55,7 +55,6 @@ def main():
             imshow("Object Detection Application", frame) # Display the frame
             # wait for a key to be pressed to terminate the application
             if (waitKey(5) >= 0):
-                cam.release()
                 break
     finally:
         cam.release()
