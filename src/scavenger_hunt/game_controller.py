@@ -6,9 +6,14 @@ from tkinter import ttk
 import tkinter as tk
 import time
 import math
+from scavenger_hunt.ai.inference_worker import InferenceWorker
+from scavenger_hunt.camera.camera_service import CameraService
+from scavenger_hunt.camera.frame_buffer import FrameBuffer
 
 class GameController():
-    def __init__(self, window: tk.Tk, game: Game):
+    def __init__(
+            self, window: tk.Tk, game: Game, frame_buffer: FrameBuffer, 
+            camera_service: CameraService, inference: InferenceWorker):
         self.window = window
         self.menu = Menu(window, self.start_game)
         self.gameplay = Gameplay(window, self.skip_target)
@@ -16,10 +21,9 @@ class GameController():
         self.current_screen = None
         self.game = game
         self.detection_active = False
-        # Test
-        #self.window.bind("<w>", lambda event: self.end_game(True))
-        #self.window.bind("<l>", lambda event: self.end_game(False))
-        # simulating object detection for testing
+        self.frame_buffer = frame_buffer
+        self.camera_service = camera_service
+        self.inference = inference
         self.window.bind("<KeyPress-d>", self._start_detection)
         self.window.bind("<KeyRelease-d>", self._stop_detection)
 
