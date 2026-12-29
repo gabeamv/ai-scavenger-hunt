@@ -11,6 +11,7 @@ class CameraService:
         self.cameraWork: Thread | None = None
         self.error: Exception | None = None
 
+    # start the camera thread
     def start(self):
         if not self.running:
             self.error = None
@@ -18,6 +19,7 @@ class CameraService:
             self.cameraWork = Thread(target=self._capture_loop)
             self.cameraWork.start()
 
+    # use opencv to capture frames, publishing it for subscribers to use
     def _capture_loop(self):
         cam: cv2.VideoCapture | None = None
         try:
@@ -38,7 +40,7 @@ class CameraService:
             finally:
                 self.running = False
             
-
+    # stop caputuring frames
     def stop(self):
         self.running = False
         if self.cameraWork:
