@@ -1,7 +1,7 @@
 from scavenger_hunt.ui.menu import Menu
 from scavenger_hunt.ui.gameplay import Gameplay
 from scavenger_hunt.ui.results import Results
-from scavenger_hunt.game.game import Game, GameState
+from scavenger_hunt.game.game import CONFIDENCE_THRESHOLD, Game, GameState
 from tkinter import ttk, messagebox
 import tkinter as tk
 import time
@@ -9,6 +9,7 @@ import math
 from scavenger_hunt.ai.inference_worker import InferenceWorker
 from scavenger_hunt.camera.camera_service import CameraService
 from scavenger_hunt.camera.frame_buffer import FrameBuffer
+from torch import Tensor
 import cv2
 
 class GameController():
@@ -27,8 +28,9 @@ class GameController():
         self.camera_service = camera_service
         self.inference = inference
         self.latest_frame_id = 0
-        self.window.bind("<KeyPress-d>", self._start_detection)
-        self.window.bind("<KeyRelease-d>", self._stop_detection)
+        self.last_processed_prediction_id = 0
+        #self.window.bind("<KeyPress-d>", self._start_detection)
+        #self.window.bind("<KeyRelease-d>", self._stop_detection)
 
     def show_screen(self, screen: ttk.Frame):
         if self.current_screen:
@@ -40,6 +42,7 @@ class GameController():
         self.game.start_game(time.monotonic())
         self.show_screen(self.gameplay)
         self.latest_frame_id = 0
+        self.last_processed_prediction_id = 0
         self.frame_buffer.reset()
         self.inference.reset()
         self.camera_service.start()
@@ -61,7 +64,7 @@ class GameController():
         self.gameplay.update_timer(math.ceil(self.game.remaining_time(now)))
         self.gameplay.update_skip(self.game.skip_available)
 
-    # Refresh t he gameplay UI to update based on if it is a transition state
+    # Refresh the gameplay UI to update based on if it is a transition state
     def _refresh_transition(self, now: float) -> None:
         self.gameplay.show_level_complete()
         self.gameplay.update_timer(math.ceil(self.game.remaining_transition_time(now)))
@@ -75,11 +78,12 @@ class GameController():
         # update the time of the game
         now = time.monotonic()
         self.game.update(now)
+        latest_prediction = self.inference.get_latest_prediction() # get the latest prediction
         # Based on game state, display certain UI
         if self.game.state in (GameState.PLAYING, GameState.LEVEL_COMPLETE):
-            self._refresh_camera()
+            self._refresh_camera(latest_prediction)
         if self.game.state is GameState.PLAYING:
-            self._simulate_detection(now)
+            self._process_detection(latest_prediction, now)
         if self.game.state is GameState.PLAYING:
             self._refresh_gameplay(now)
             self.window.after(50, self._tick)
@@ -104,6 +108,18 @@ class GameController():
         else:
             self.game.process_detection(None, 0.0, now, self.game.target_generation)
 
+    # every tick will attempt to process detection based on game state and give prediction
+    def _process_detection(self, latest_prediction: tuple[list[dict[str, Tensor | list[str]]], int] | None, now: float) -> None:
+        if latest_prediction is None:
+            return
+        prediction, prediction_frame_id = latest_prediction
+        if prediction_frame_id <= self.last_processed_prediction_id: # ensure same predictions aren't repeatedly drawn
+            return
+        label, confidence = self._match_target(prediction[0])
+        self.last_processed_prediction_id = prediction_frame_id
+        self.game.process_detection(label, confidence, now, self.game.target_generation)
+
+    # stop all working threads
     def _stop_workers(self) -> None:
         self.camera_service.stop()
         self.frame_buffer.stop()
@@ -121,11 +137,10 @@ class GameController():
         return (camera_service_err, inference_err)
 
     # display frames on tkinter
-    def _refresh_camera(self):
+    def _refresh_camera(self, latest_prediction):
         frame, frame_id = self.frame_buffer.get_latest() # receive the latest frame
         if frame is not None and frame_id != self.latest_frame_id:
             frame_copy = frame.copy() # copy the frame so you don't mess up the same reference that inferencing is working on
-            latest_prediction = self.inference.get_latest_prediction() # get the latest prediction
             # Get the prediction and draw it on the frame_copy to prepare for rendering
             if latest_prediction is not None:
                 prediction, prediction_frame_id = latest_prediction
@@ -144,6 +159,19 @@ class GameController():
             # update the frame id with the latest frame's id
             self.latest_frame_id = frame_id
 
+    # ensure a match was made based on prediction and game
+    def _match_target(self, latest_prediction: dict[str, Tensor | list[str]]) -> tuple[str | None, float]:
+        target = self.game.target
+        maxConfidence = 0.0
+        for label, confidence in zip(latest_prediction["labels"], latest_prediction["scores"]):
+            if label == target:
+                # Compare in the tensor's precision before converting the boundary to Python.
+                score = CONFIDENCE_THRESHOLD if confidence == CONFIDENCE_THRESHOLD else confidence.item()
+                maxConfidence = max(maxConfidence, score)
+        if maxConfidence == 0.0:
+            return (None, 0.0)
+        return (target, maxConfidence)
+
     def _handle_error(self, err1: Exception | None, err2: Exception | None) -> bool:
         if err1 or err2:
             self._stop_workers()
@@ -151,3 +179,4 @@ class GameController():
             self.show_screen(self.menu)
             return True
         return False
+

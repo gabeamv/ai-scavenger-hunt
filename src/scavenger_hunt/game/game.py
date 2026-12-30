@@ -2,15 +2,15 @@ from scavenger_hunt.game.game_state import GameState
 import random
 
 TARGET_POOL = (
-    "bottle", "cup", "bowl", "spoon", "banana",
-    "apple", "orange", "carrot", "mouse", "keyboard",
-    "remote", "cell phone", "book", "clock", "toothbrush",
-    "backpack", "handbag", "umbrella", "teddy bear", "sports ball"
+    "bottle", "cup", "bowl", "cell phone", "remote",
+    "teddy bear", #"orange", "carrot", "mouse", "keyboard",
+    #"banana", "spoon", "book", "clock", "toothbrush",
+    #"backpack", "handbag", "umbrella", "apple", "sports ball"
 )
 
 LEVEL_DURATIONS = (60, 50, 40, 30, 20)
 CONFIDENCE_THRESHOLD = 0.70
-CONFIRMATION_DURATION = 0.5
+CONFIRMATION_DURATION = 0.1
 TRANSITION_DURATION = 3.0
 
 class Game:

@@ -11,7 +11,7 @@ Build a clean, minimal desktop game for Windows, macOS, and Linux. The project s
 5. Congratulate the player after five successful levels. If time runs out on any level, show “You lose. Better luck next time!”
 6. Offer Try Again after either outcome to start a fresh game at level one.
 
-## Confirmed game rules
+## Original game rules
 
 - Levels 1 through 5 last 60, 50, 40, 30, and 20 seconds respectively.
 - Choose five unique household items. Allow one skip per game to replace a target with another unused item.
@@ -19,7 +19,9 @@ Build a clean, minimal desktop game for Windows, macOS, and Linux. The project s
 - After levels 1 through 4, show success and a three-second countdown before starting the next level.
 - Omit scores, recorded times, statistics and profiles. Phase 7 can simply confirm whether anything needs saving.
 
-Phase 5 preserves the remaining level time on a skip. Revisit this choice during playtesting. The prototype simulates detection with D. The current 20-item pool includes handbag. Evaluate the proposed replacement with fork and verify spoon recognition during Phase 6.
+## Phase 6 playtest
+
+The player reported successful manual gameplay. The current working copy uses six targets and 100 ms confirmation. The original 500 ms rule and wider pool remain reference settings pending final tuning. A skip preserves the deadline. The preview shows all recognized classes. The player accepted delayed predictions for now. Windows is the only configured camera platform.
 
 ## Learning and technology
 
@@ -40,11 +42,13 @@ Consider a browser version after the desktop game. Keep game rules independent o
 - Phase 3: Project Setup
 - Phase 4: Frontend — complete. See the [playthrough check](../README.md#playthrough-check).
 - Phase 5: Backend — complete with simulated detections
-- Phase 6: AI Integration — next
-- Phase 7: Persistence
-- Phase 8: Testing
-- Phase 9: Deployment
-- Phase 10: Polish
+- Phase 6: AI Integration - implemented and manually verified
+- Phase 7: Persistence - deferred
+- Phase 8: Testing - deferred
+- Phase 9: Deployment - deferred
+- Phase 10: Polish - deferred
+
+Next steps are an optional demo and GitHub publication. Further benchmarking moves to a separate project. Review weight redistribution terms before bundling models.
 
 ## End-of-phase documentation
 

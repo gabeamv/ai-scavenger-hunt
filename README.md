@@ -1,6 +1,8 @@
 # AI Scavenger Hunt
 
-Play five timed scavenger hunt levels on your desktop. Phase 5 uses the **D** key to simulate showing the requested object. The black preview area is reserved for Phase 6. This build uses no camera or AI model.
+Find five household objects before time runs out. Show each target to your webcam and watch the detector draw labeled boxes in the live preview. Inference runs locally.
+
+The current build uses Windows DirectShow and camera index 0. You need a webcam and camera permission. The first run of each model needs internet access to download the pretrained weights into PyTorch's user cache.
 
 ## Development setup
 
@@ -13,7 +15,7 @@ py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 ```
 
-### macOS and Linux (bash or zsh)
+### macOS and Linux (environment setup only)
 
 ```sh
 python3 -m venv .venv
@@ -32,7 +34,7 @@ python -m pytest -v
 
 Close the Tkinter demo window to continue. If the window fails to open, check that your Python installation includes Tk support and that a graphical display is available.
 
-The editable install makes changes under `src/scavenger_hunt/` available on the next Python run. The `dev` extra installs pytest. The 71 Phase 5 cases cover imports, game rules, detection, progression and controller callbacks. Controller tests use a simulated clock and mocked screens.
+The editable install makes changes under `src/scavenger_hunt/` available on the next Python run. The `dev` extra installs pytest. The current suite reports 59 passes, two failures against the original half-second rule and ten setup errors in controller tests that still use the old constructor.
 
 In a new terminal, repeat the activation command. Repeat the install command when dependencies change.
 
@@ -44,18 +46,20 @@ With the environment active, run this command from the repository root.
 python -m scavenger_hunt.app
 ```
 
+Enter **0** for SSDLite or **1** for Faster R-CNN in the terminal. Use a number even though the prompt mentions quitting with q. The model loads before the menu appears.
+
 ### Playthrough check
 
-1. Select **Play**. Check that level 1 starts at 60 seconds with a random target.
-2. Select **Skip (1)**. The target changes, the timer continues and Skip stays disabled for the rest of the game.
-3. Focus the game window. Tap lowercase `d` briefly, then release it. A short tap should leave the level unchanged.
-4. Hold **D** without Shift for at least half a second until **Object Found!** appears. Release the key during the three-second countdown. The next level reveals a new target.
-5. Repeat through levels 2–5 with 50, 40, 30 and 20 seconds respectively. The fifth confirmation shows victory immediately.
-6. Select **Try Again**. Check that level 1 starts with a fresh skip. Let time expire to see the loss screen, then retry.
+1. Select **Play**. The camera starts and the first level gives you 60 seconds.
+2. Hold the requested item in view. The current pool is bottle, cup, bowl, cell phone, remote and teddy bear. Boxes appear for all recognized objects at 70% confidence or higher. Only the target counts.
+3. Keep the target visible until **Object Found!** appears. The current build requires matching observations spanning at least 100 ms. A newly observed miss resets the streak.
+4. Try **Skip** once. It changes the target and preserves remaining time.
+5. After each three-second transition, check the next timer. Levels 2 through 5 give you 50, 40, 30 and 20 seconds. The fifth match wins immediately.
+6. Select **Try Again**, let the timer expire, and check that you can retry after losing. The camera should release on results or window close.
 
-### Simulation limits
+### Known limitations
 
-Holding D across a transition also simulates the next target. Release it before switching windows so the game receives the key release. Recognition quality, camera behavior and inference performance remain untested.
+The preview uses the original camera resolution. Boxes can lag moving objects. Delayed results can count after a skip, and the UI can miss intermediate detections. See [architecture](docs/architecture.md) for details.
 
 ## Project structure
 
@@ -63,4 +67,4 @@ Holding D across a transition also simulates the next target. Release it before 
 - [tests/](tests/) contains automated tests.
 - [pyproject.toml](pyproject.toml) defines packaging, dependencies and pytest settings.
 - [Discovery](docs/discovery.md) covers game rules and the roadmap.
-- [Architecture](docs/architecture.md) covers the frontend, game logic and planned camera and inference pipeline.
+- [Architecture](docs/architecture.md) covers the frontend, game logic and live camera and inference pipeline.

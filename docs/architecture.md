@@ -1,29 +1,28 @@
 # AI Scavenger Hunt architecture
 
-The [game rules](discovery.md) guide this local desktop game. Phase 5 runs on the Tkinter main thread. The camera, inference workers and live preview described below are planned for Phase 6.
+## Phase 6 implementation
 
-## Implemented frontend and backend
+See [game rules and current playtest settings](discovery.md). [Startup](../src/scavenger_hunt/app.py) prompts for either MobileNet detector and loads its default COCO weights once. The controller receives a single game, camera service, inference worker and shared buffer.
 
-[`app.py`](../src/scavenger_hunt/app.py) creates a 960 × 720 Tk window and injects one [Game](../src/scavenger_hunt/game/game.py) into [GameController](../src/scavenger_hunt/game_controller.py). The controller switches between reusable [menu, gameplay and results frames](../src/scavenger_hunt/ui/) using `pack_forget()` and `pack()`.
+### Three threads
 
-Play and Try Again reset the session, sample six distinct targets from 20 and pop the first target. Each level change or successful skip consumes one more. A skip preserves the deadline and stays spent until retry.
+- [CameraService](../src/scavenger_hunt/camera/camera_service.py) publishes BGR arrays and increasing IDs to the [latest-frame buffer](../src/scavenger_hunt/camera/frame_buffer.py). A condition wakes inference.
+- [InferenceWorker](../src/scavenger_hunt/ai/inference_worker.py) waits for a newer ID, converts BGR to RGB, moves channels first and scales to float32 in [0, 1]. It runs a batch of one in evaluation and inference modes, filters at 70%, resolves COCO names and publishes predictions and ID under a separate lock.
+- [GameController](../src/scavenger_hunt/game_controller.py) runs on the Tk thread. Each active tick checks errors, updates deadlines and shares one prediction snapshot between rendering and detection. It schedules the next tick after 50 ms. [Gameplay](../src/scavenger_hunt/ui/gameplay.py) uses Pillow and one reusable canvas item. OpenCV draws all qualifying boxes on a copy. The preview continues between levels.
 
-### Controller loop
+### Scoring and lifecycle
 
-1. Start the first tick immediately. Each tick reads `time.monotonic()` once and calls `Game.update(now)` so timeout takes precedence.
-2. During play, sample the temporary D-key flag. A held key reports the target with confidence 0.95. A released key reports a miss. The old win and loss shortcuts are disabled.
-3. Read the resulting state again. Refresh gameplay or display **Object Found!** and disable Skip. Round remaining seconds upward for display only.
-4. Schedule one more tick with `after(50, ...)` during play or transition. Win and loss display results and stop scheduling.
+Only play processes new prediction IDs. The highest matching score goes to [Game](../src/scavenger_hunt/game/game.py). A score equal to the cutoff in tensor precision maps to the Python threshold before the game checks it again. No new result preserves the streak. An observed miss resets it. The current confirmation interval is 100 ms of controller time. Timeout wins. D-key simulation remains inactive for reference.
 
-### Timing and target identity
+Play and retry reset buffer, prediction state and controller IDs before starting workers. On results, worker failure or close, the controller stops the camera, stops the buffer to wake waiters, then joins inference. Worker errors trigger a dialog and return to the menu.
 
-Only one of `level_deadline` and `transition_deadline` can be active. The next level gets its full duration starting on the tick that advances it. Confirmation on level five ends play immediately.
+### Verification and deferred work
 
-`target_generation` starts at zero and increments on each target assignment, including retry. The game ignores mismatched generations before touching the detection streak. A successful skip, restart, timeout or confirmation clears the streak.
+The player verified live rendering and gameplay. See the [playthrough](../README.md#playthrough-check). The latest-result slot can overwrite a miss between ticks. The controller passes the current generation at processing time. Capture-time generation and age checks are deferred, so delayed predictions can count after a skip. Camera selection is fixed to DirectShow index 0.
 
-### Verification
+## Original design notes
 
-The 71 automated cases include [controller integration tests](../tests/test_game_controller.py) with mocked widgets. A separate Windows smoke check exercised real Tk widgets, generated key events and a simulated clock through a skip, five levels, victory, retry and timeout. Use the [playthrough check](../README.md#playthrough-check) for physical keyboard behavior and visual review.
+The remaining sections preserve design proposals and alternatives. The implementation above supersedes proposed behavior, including strict per-frame delivery, target-only overlays and the proposed package layout.
 
 ## Target architecture
 
@@ -256,9 +255,3 @@ ai-scavenger-hunt/
 ```
 
 Each `__init__.py` marks a regular package and can start empty. Both detector implementations share the interface in `ai/detector.py` so benchmarks can swap models without changing game logic.
-
-## Phase 6 integration
-
-Replace the D-key simulation with one observation per analyzed frame. Select the requested label among detections and report a miss if absent. A tick without a new result must preserve the streak. Keep Tk and game mutations on the main thread.
-
-Capture the target generation before inference and return it with the result. Discard mismatches before updating the overlay or game. Also ensure frames captured before the current target assignment cannot be relabeled with the new generation. Decide how to enforce frame freshness and deadline handling under inference latency, then test delayed results across skips, transitions and retries.
