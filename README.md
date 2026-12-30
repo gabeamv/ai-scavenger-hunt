@@ -15,11 +15,29 @@ py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 ```
 
-### macOS and Linux (environment setup only)
+### macOS and Linux
+
+The camera backend currently supports macOS and Windows. Linux users can set up the development environment.
 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
+```
+
+#### Tkinter on macOS with Homebrew
+
+[Tkinter](https://docs.python.org/3/library/tkinter.html) is an optional part of Python. Installing the project with pip cannot add missing Tk support. With the virtual environment active, check your Python version and try opening the Tkinter demo.
+
+```sh
+python --version
+python -m tkinter
+```
+
+If the demo opens, close it and continue. If Python reports that `_tkinter` is missing and you installed Python with Homebrew, install the matching `python-tk` formula. For [Homebrew Python 3.13](https://formulae.brew.sh/formula/python-tk@3.13), run the following commands. For another version, replace `3.13` with your Python major and minor version.
+
+```sh
+brew install python-tk@3.13
+python -m tkinter
 ```
 
 ### Install and verify
