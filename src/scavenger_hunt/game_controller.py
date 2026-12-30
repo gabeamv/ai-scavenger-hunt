@@ -9,6 +9,7 @@ import math
 from scavenger_hunt.ai.inference_worker import InferenceWorker
 from scavenger_hunt.camera.camera_service import CameraService
 from scavenger_hunt.camera.frame_buffer import FrameBuffer
+import cv2
 
 class GameController():
     def __init__(
@@ -121,9 +122,26 @@ class GameController():
 
     # display frames on tkinter
     def _refresh_camera(self):
-        frame, frame_id = self.frame_buffer.get_latest()
+        frame, frame_id = self.frame_buffer.get_latest() # receive the latest frame
         if frame is not None and frame_id != self.latest_frame_id:
-            self.gameplay.update_frame(frame)
+            frame_copy = frame.copy() # copy the frame so you don't mess up the same reference that inferencing is working on
+            latest_prediction = self.inference.get_latest_prediction() # get the latest prediction
+            # Get the prediction and draw it on the frame_copy to prepare for rendering
+            if latest_prediction is not None:
+                prediction, prediction_frame_id = latest_prediction
+                BOX_COLOR = (0, 255, 0)
+                FONT_COLOR = (0, 0, 255)
+                for pred in prediction:
+                    for label, box, confidence in zip(pred["labels"], pred["boxes"], pred["scores"]):
+                        topLeft, bottomRight = (int(box[0]), int(box[1])), (int(box[2]), int(box[3]))
+                        text = f"label: {label}, confidence: {confidence:.2%}"
+                        frame_copy = cv2.rectangle(frame_copy, topLeft, bottomRight, BOX_COLOR)
+                        frame_copy = cv2.putText(frame_copy, text, topLeft, cv2.FONT_HERSHEY_SCRIPT_SIMPLEX, 1, FONT_COLOR)
+                # update the frame with the drawn on predictions
+                self.gameplay.update_frame(frame_copy)
+            else:
+                self.gameplay.update_frame(frame)
+            # update the frame id with the latest frame's id
             self.latest_frame_id = frame_id
 
     def _handle_error(self, err1: Exception | None, err2: Exception | None) -> bool:

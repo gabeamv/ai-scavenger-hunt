@@ -66,6 +66,7 @@ class InferenceWorker:
         finally:
             self.running = False          
 
+    # Return the latest prediction with the frame id
     def get_latest_prediction(self) -> tuple[list[dict[str, Tensor | list[str]]], int] | None:
         with self.lock:
             if self.latest_prediction:
