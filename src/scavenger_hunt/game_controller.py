@@ -2,7 +2,7 @@ from scavenger_hunt.ui.menu import Menu
 from scavenger_hunt.ui.gameplay import Gameplay
 from scavenger_hunt.ui.results import Results
 from scavenger_hunt.game.game import Game, GameState
-from tkinter import ttk
+from tkinter import ttk, messagebox
 import tkinter as tk
 import time
 import math
@@ -15,6 +15,7 @@ class GameController():
             self, window: tk.Tk, game: Game, frame_buffer: FrameBuffer, 
             camera_service: CameraService, inference: InferenceWorker):
         self.window = window
+        self.window.protocol("WM_DELETE_WINDOW", self._on_close)
         self.menu = Menu(window, self.start_game)
         self.gameplay = Gameplay(window, self.skip_target)
         self.results = Results(window, self.start_game)
@@ -24,6 +25,7 @@ class GameController():
         self.frame_buffer = frame_buffer
         self.camera_service = camera_service
         self.inference = inference
+        self.latest_frame_id = 0
         self.window.bind("<KeyPress-d>", self._start_detection)
         self.window.bind("<KeyRelease-d>", self._stop_detection)
 
@@ -36,12 +38,18 @@ class GameController():
     def start_game(self) -> None:
         self.game.start_game(time.monotonic())
         self.show_screen(self.gameplay)
+        self.latest_frame_id = 0
+        self.frame_buffer.reset()
+        self.inference.reset()
+        self.camera_service.start()
+        self.inference.start()
         self._tick()
 
     def skip_target(self) -> None:
         self.game.skip_target()
 
     def end_game(self, won: bool) -> None:
+        self._stop_workers()
         self.results.show_result(won)
         self.show_screen(self.results)
 
@@ -59,8 +67,16 @@ class GameController():
 
     # Game tick that displays UI based on state
     def _tick(self) -> None:
+        # check for errors in workers
+        err1, err2 = self._check_worker_errors()
+        if self._handle_error(err1, err2):
+            return
+        # update the time of the game
         now = time.monotonic()
         self.game.update(now)
+        # Based on game state, display certain UI
+        if self.game.state in (GameState.PLAYING, GameState.LEVEL_COMPLETE):
+            self._refresh_camera()
         if self.game.state is GameState.PLAYING:
             self._simulate_detection(now)
         if self.game.state is GameState.PLAYING:
@@ -86,3 +102,34 @@ class GameController():
             self.game.process_detection(self.game.target, 0.95, now, self.game.target_generation)
         else:
             self.game.process_detection(None, 0.0, now, self.game.target_generation)
+
+    def _stop_workers(self) -> None:
+        self.camera_service.stop()
+        self.frame_buffer.stop()
+        self.inference.stop()
+
+    # handle closing workers
+    def _on_close(self) -> None:
+        self._stop_workers()
+        self.window.destroy()
+
+    # check if worker error per tick
+    def _check_worker_errors(self) -> tuple[Exception | None, Exception | None]:
+        camera_service_err: Exception | None = self.camera_service.error
+        inference_err: Exception | None = self.inference.error
+        return (camera_service_err, inference_err)
+
+    # display frames on tkinter
+    def _refresh_camera(self):
+        frame, frame_id = self.frame_buffer.get_latest()
+        if frame is not None and frame_id != self.latest_frame_id:
+            self.gameplay.update_frame(frame)
+            self.latest_frame_id = frame_id
+
+    def _handle_error(self, err1: Exception | None, err2: Exception | None) -> bool:
+        if err1 or err2:
+            self._stop_workers()
+            messagebox.showerror(f"Error in camera service and inference", f"camera service: {err1}, inference: {err2}")
+            self.show_screen(self.menu)
+            return True
+        return False

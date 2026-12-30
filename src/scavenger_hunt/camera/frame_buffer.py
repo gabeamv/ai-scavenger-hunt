@@ -45,3 +45,11 @@ class FrameBuffer:
         with self.available:
             self.running = False
             self.available.notify_all()
+
+    # reset the frame buffer when playing again to prepare for frame receiving and publishing
+    def reset(self) -> None:
+        with self.available:
+            self.running = True
+            self.frame_id = 0
+            self.frame = None
+

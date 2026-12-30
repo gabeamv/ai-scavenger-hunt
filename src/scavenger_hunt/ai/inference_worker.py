@@ -77,6 +77,12 @@ class InferenceWorker:
         self.running = False
         if self.inferenceWork:
             self.inferenceWork.join()
-                
+
+    # reset the inference worker when playing again to prepare for frame receiving, inferencing, and publishing
+    def reset(self):
+        with self.lock:
+            self.frame_id = 0
+            self.error = None
+            self.latest_prediction = None
 
 
