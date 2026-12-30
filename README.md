@@ -2,7 +2,7 @@
 
 Find five household objects before time runs out. Show each target to your webcam and watch the detector draw labeled boxes in the live preview. Inference runs locally.
 
-The current build uses Windows DirectShow and camera index 0. You need a webcam and camera permission. The first run of each model needs internet access to download the pretrained weights into PyTorch's user cache.
+The game uses camera index 0 with DirectShow on Windows or AVFoundation on macOS. You need a webcam and camera permission. The first run of each model needs internet access to download the pretrained weights into PyTorch's user cache.
 
 ## Development setup
 
@@ -46,7 +46,7 @@ With the environment active, run this command from the repository root.
 python -m scavenger_hunt.app
 ```
 
-Enter **0** for SSDLite or **1** for Faster R-CNN in the terminal. Use a number even though the prompt mentions quitting with q. The model loads before the menu appears.
+Enter **0** for SSDLite or **1** for Faster R-CNN in the terminal. Use a number even though the model prompt mentions quitting with q. Next, select **0** for Windows or **1** for macOS. The model loads before the menu appears.
 
 ### Playthrough check
 

@@ -21,7 +21,7 @@ Build a clean, minimal desktop game for Windows, macOS, and Linux. The project s
 
 ## Phase 6 playtest
 
-The player reported successful manual gameplay. The current working copy uses six targets and 100 ms confirmation. The original 500 ms rule and wider pool remain reference settings pending final tuning. A skip preserves the deadline. The preview shows all recognized classes. The player accepted delayed predictions for now. Windows is the only configured camera platform.
+The player reported successful manual gameplay. The current working copy uses six targets and 100 ms confirmation. The original 500 ms rule and wider pool remain reference settings pending final tuning. A skip preserves the deadline. The preview shows all recognized classes. The player accepted delayed predictions for now. Windows and macOS camera backends are selectable. Physical macOS camera testing remains outstanding.
 
 ## Learning and technology
 

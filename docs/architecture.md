@@ -18,7 +18,7 @@ Play and retry reset buffer, prediction state and controller IDs before starting
 
 ### Verification and deferred work
 
-The player verified live rendering and gameplay. See the [playthrough](../README.md#playthrough-check). The latest-result slot can overwrite a miss between ticks. The controller passes the current generation at processing time. Capture-time generation and age checks are deferred, so delayed predictions can count after a skip. Camera selection is fixed to DirectShow index 0.
+The player verified live rendering and gameplay. See the [playthrough](../README.md#playthrough-check). The latest-result slot can overwrite a miss between ticks. The controller passes the current generation at processing time. Capture-time generation and age checks are deferred, so delayed predictions can count after a skip. The OS prompt selects DirectShow on Windows or AVFoundation on macOS, both using camera index 0.
 
 ## Original design notes
 
